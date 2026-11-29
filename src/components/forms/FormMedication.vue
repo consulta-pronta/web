@@ -39,13 +39,21 @@ const vias: { value: MedicationRoute; label: string }[] = [
 ]
 
 const doseUnits = Object.entries(doseUnitLabels) as [MedicationDoseUnit, string][]
+const frequencyUnits: { value: MedicationFrequencyUnit; label: string }[] = [
+	{ value: "minuto", label: "minutos" },
+	{ value: "hora", label: "horas" },
+	{ value: "dia", label: "dias" },
+	{ value: "semana", label: "semanas" },
+	{ value: "mes", label: "meses" },
+]
 
 const patientId = ref("")
 const name = ref("")
 const route = ref("")
 const doseValue = ref("")
 const doseUnit = ref("")
-const everyHours = ref("")
+const frequencyValue = ref("")
+const frequencyUnit = ref<MedicationFrequencyUnit>("hora")
 const startDate = ref("")
 const endDate = ref("")
 const notes = ref("")
@@ -56,7 +64,8 @@ function reset() {
 	route.value = ""
 	doseValue.value = ""
 	doseUnit.value = ""
-	everyHours.value = ""
+	frequencyValue.value = ""
+	frequencyUnit.value = "hora"
 	startDate.value = ""
 	endDate.value = ""
 	notes.value = ""
@@ -81,14 +90,14 @@ async function registrarPrescricao() {
 	}
 
 	const dose = Number(doseValue.value)
-	const frequency = Number(everyHours.value)
+	const frequency = Number(frequencyValue.value)
 
 	if (!(dose > 0) || !(frequency > 0)) {
 		errorMessage.value = "Dosagem e intervalo precisam ser maiores que zero."
 		return
 	}
 
-	if (frequency > MAX_FREQUENCY_HOURS) {
+	if (frequencyUnit.value === "hora" && frequency > MAX_FREQUENCY_HOURS) {
 		errorMessage.value = `O intervalo máximo é de ${MAX_FREQUENCY_HOURS} horas.`
 		return
 	}
@@ -220,22 +229,20 @@ async function registrarPrescricao() {
 				<BaseInput type="date" theme="dark" required v-model="endDate" />
 			</div>
 
-
-			<article class="w-full grid grid-cols-6 gap-4">
-				<div class="w-full flex flex-col col-span-4 gap-2">
-					<p>De quantas em quantas horas?</p>
+			<div class="w-full grid grid-cols-2 gap-2">
+				<label>
+					<p>Intervalo</p>
 					<BaseInput
-						v-model="everyHours"
+						v-model="frequencyValue"
 						type="custom-number"
 						number-mode="positive-decimal"
-						placeholder="Ex: 8"
+						placeholder="Ex: 6"
 						theme="dark"
 						required
 					/>
-				</div>
-
-				<div class="w-full flex flex-col col-span-2 gap-2">
-					<p class="text-textDark">Medido em</p>
+				</label>
+				<label>
+					<p>Medido em</p>
 					<BaseSelect v-model="frequencyUnit" theme="dark" required>
 						<option
 							v-for="item in frequencyUnits"
@@ -245,10 +252,9 @@ async function registrarPrescricao() {
 							{{ item.label }}
 						</option>
 					</BaseSelect>
-				</div>
-			</article>
-
-		</section>
+				</label>
+			</div>
+		</div>
 
 		<label>
 			<p>Observações</p>
