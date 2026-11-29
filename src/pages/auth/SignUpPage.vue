@@ -122,12 +122,6 @@ const sharedAttributes: Uhh = {
 	required: true,
 	class: "w-full",
 }
-const contactChannels = reactive({
-	email: false,
-	sms: false,
-	whatsapp: false,
-	telegram: false,
-})
 </script>
 
 <template>
@@ -331,22 +325,22 @@ const contactChannels = reactive({
 
 				<template v-else>
 					<p class="text-base sm:text-lg text-surface mb-2 self-start">
-						no mínimo {{ minContactChannels }}
+						Escolha no mínimo {{ minContactChannels }} formas de contato:
 					</p>
 
 					<article
 						v-for="option in contactOptions"
 						:key="option.key"
-						class="flex flex-col w-full rounded-md px-3 cursor-pointer"
+						class="flex flex-col w-full rounded-md cursor-pointer mb-2 gap-1"
 					>
-						<section>
+						<label class="flex items-center gap-2">
 							<input
 								type="checkbox"
 								class="h-4 w-4 appearance-none rounded border border-textLight bg-transparent checked:bg-textLight checked:border-textLight"
 								v-model="signUpStore.contactChannels[option.key]"
 							/>
 							<span class="text-textLight text-xl font-bold"> {{ option.label }} </span>
-						</section>
+						</label>
 						<BaseInput
 							v-if="signUpStore.contactChannels[option.key]"
 							v-bind="sharedAttributes"
