@@ -18,6 +18,8 @@ import { db } from "@/database/firebase"
 import MedicalPermission from "./medicalPermission.model"
 import Patient from "./patient.model"
 
+export type Contacts = { email: string; sms: string; whatsapp: string; telegram: string }
+
 export type ProfessionalData = {
 	crm: string
 	uf: FederalUnit
@@ -45,6 +47,8 @@ export default class Professional extends User {
 		public gender: string = "",
 		public biological_sex: string = "",
 		public address: string = "",
+		public contacts: Contacts = { email: "", sms: "", whatsapp: "", telegram: "" },
+
 	) {
 		super()
 	}
@@ -92,6 +96,8 @@ export default class Professional extends User {
 			data.gender,
 			data.biological_sex,
 			data.address,
+			data.contacts ?? { email: data.email ?? "", sms: "", whatsapp: "", telegram: "" },
+
 		)
 	}
 
@@ -121,6 +127,7 @@ export default class Professional extends User {
 			gender: this.gender,
 			biological_sex: this.biological_sex,
 			address: this.address,
+			contacts: this.contacts,
 		}
 	}
 

@@ -27,8 +27,14 @@ const name = ref('')
 const social_name = ref('')
 const birth_date = ref('')
 const address = ref('')
-const email = ref('')
-const phone = ref('')
+//const email = ref('')
+//const phone = ref('')
+const contactEmail = ref('')
+const sms = ref('')
+const whatsapp = ref('')
+const telegram = ref('')
+const cleanPhone = (value: string) => value.replace(/[\(\)\-\s]/g, "")
+const formatPhone = (value?: string) => (value ? formatToPhone(value) : '')
 const height = ref('')
 const weight = ref('')
 const gender = ref('')
@@ -46,9 +52,15 @@ const submitForm = async () => {
 
 	try {
 		await authStore.onReady(async (user) => {
-			if (props.type === 'contacts') {
-				await User.update(user.id, { email: email.value, phone: (phone.value.replace(/[\(\)\-\s]/g, "")) })
-			} else if (props.type === 'health') {
+			if (!(user instanceof User)) {
+				throw new Error("Este tipo de usuário não possui meios de contato editáveis.")
+			}
+			if (props.type === 'contacts') { const contacts = { email: contactEmail.value.trim(), sms: cleanPhone(sms.value), whatsapp: cleanPhone(whatsapp.value),telegram: cleanPhone(telegram.value),}
+				await User.update(user.id, {
+					contacts,
+					phone: contacts.sms || contacts.whatsapp || contacts.telegram || user.phone,
+				})
+			} else if (props.type === 'health'){
 				await Patient.update(user.id, { patient_data: { blood_type: blood_type.value, height: height.value, weight: weight.value } })
 			} else if (props.type === 'personal') {
 				await User.update(user.id, { birth_date: birth_date.value, address: address.value, gender: gender.value })
@@ -75,8 +87,12 @@ const reset = async () => {
 			social_name.value = user.social_name
 			birth_date.value = user.birth_date
 			address.value = user.address
-			email.value = user.email
-			phone.value = formatToPhone(user.phone)
+			//email.value = user.email
+			//phone.value = formatToPhone(user.phone)
+			contactEmail.value = user.contacts?.email ?? ''
+			sms.value = formatPhone(user.contacts?.sms)
+			whatsapp.value = formatPhone(user.contacts?.whatsapp)
+			telegram.value = formatPhone(user.contacts?.telegram)
 			gender.value = user.gender
 		}
 		if (user instanceof Patient) {
@@ -141,24 +157,42 @@ reset()
 
 	<form v-if="type === 'contacts'" @submit.prevent="submitForm()" class="flex flex-col gap-4 z-48">
 		<label>
-			<p>Telefone</p>
-			<BaseInput
-				type="tel"
-				placeholder="Digite seu telefone"
-				theme="light"
-				v-model="phone"
-				required
-			/>
-		</label>
-
-		<label>
 			<p>E-mail</p>
 			<BaseInput
 				type="email"
 				placeholder="Digite seu endereço de e-mail"
 				theme="light"
-				v-model="email"
-				required
+				v-model="contactEmail"
+			/>
+		</label>
+
+		<label>
+			<p>SMS</p>
+			<BaseInput
+				type="tel"
+				placeholder="Digite seu número para SMS"
+				theme="light"
+				v-model="sms"
+			/>
+		</label>
+
+		<label>
+			<p>Whatsapp</p>
+			<BaseInput
+				type="tel"
+				placeholder="Digite seu número do Whatsapp"
+				theme="light"
+				v-model="whatsapp"
+			/>
+		</label>
+
+		<label>
+			<p>Telegram</p>
+			<BaseInput
+				type="tel"
+				placeholder="Digite seu número do Telegram"
+				theme="light"
+				v-model="telegram"
 			/>
 		</label>
 
@@ -167,48 +201,48 @@ reset()
 		</BaseButton>
 	</form>
 
-	<form v-if="type === 'health'" @submit.prevent="submitForm()" class="flex flex-col gap-4 z-48">
-		<label>
-			<p>Peso</p>
-			<BaseInput
-				type="text"
-				placeholder="Peso em quilogramas"
-				theme="light"
-				v-model="weight"
-				required
-			/>
-		</label>
+		<form v-if="type === 'health'" @submit.prevent="submitForm()" class="flex flex-col gap-4 z-48">
+			<label>
+				<p>Peso</p>
+				<BaseInput
+					type="text"
+					placeholder="Peso em quilogramas"
+					theme="light"
+					v-model="weight"
+					required
+				/>
+			</label>
 
-		<label>
-			<p>Altura</p>
-			<BaseInput
-				type="text"
-				placeholder="Altura em centímetros"
-				theme="light"
-				v-model="height"
-				required
-			/>
-		</label>
+			<label>
+				<p>Altura</p>
+				<BaseInput
+					type="text"
+					placeholder="Altura em centímetros"
+					theme="light"
+					v-model="height"
+					required
+				/>
+			</label>
 
-		<label>
-			<p>Típo sanguíneo</p>
-			<BaseSelect
-				default-value="Tipo Sanguíneo"
-				icon="bloodtype"
-				theme="light"
-				v-model="blood_type"
-				required
-			>
-				<template v-for="tipo in bloodTypes" :key="tipo">
-					<option :value="tipo">{{ tipo }}</option>
-				</template>
-			</BaseSelect>
-		</label>
+			<label>
+				<p>Típo sanguíneo</p>
+				<BaseSelect
+					default-value="Tipo Sanguíneo"
+					icon="bloodtype"
+					theme="light"
+					v-model="blood_type"
+					required
+				>
+					<template v-for="tipo in bloodTypes" :key="tipo">
+						<option :value="tipo">{{ tipo }}</option>
+					</template>
+				</BaseSelect>
+			</label>
 
-		<BaseButton type="submit" theme="accent" class="m-auto px-10" :state="buttonState">
-			Confirmar
-		</BaseButton>
-	</form>
+			<BaseButton type="submit" theme="accent" class="m-auto px-10" :state="buttonState">
+				Confirmar
+			</BaseButton>
+		</form>
 
 	<form v-if="type === 'professional'" @submit.prevent="submitForm()" class="flex flex-col gap-4 z-48">
 		<label class="w-full flex flex-row gap-3">

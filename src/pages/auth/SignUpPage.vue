@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from "vue"
+import { computed, reactive, ref, useTemplateRef, watch } from "vue"
 import { useRouter } from "vue-router"
 import AuthPageWrapper from "@/components/wrappers/AuthPageWrapper.vue"
 import BaseLogo from "@/components/bases/BaseLogo.vue"
@@ -7,11 +7,14 @@ import BaseLink from "@/components/bases/BaseLink.vue"
 import BaseButton, { type ButtonState } from "@/components/bases/BaseButton.vue"
 import BaseInput, { type BaseInputProps } from "@/components/bases/BaseInput.vue"
 import BaseSelect from "@/components/bases/BaseSelect.vue"
-import { useSignUpStore } from "@/stores/signUpStore"
+import { minContactChannels, useSignUpStore } from "@/stores/signUpStore"
 import { bloodTypes, federalUnits, genderTypes, sexTypes, type UserType } from "@/utils"
 import PasswordRules from "@/components/cards/PasswordRules.vue"
 import BaseSwitch from "@/components/bases/BaseSwitch.vue"
 import { useToast } from "vue-toastification"
+import whatsappIcon from "@/assets/icons/whatsapp.svg"
+import telegramIcon from "@/assets/icons/telegram.svg"
+
 
 const router = useRouter()
 const signUpStore = useSignUpStore()
@@ -29,10 +32,19 @@ const stepTitle = computed(() => {
 			return "Informações de login"
 		case 2:
 			return "Informações pessoais"
-		default:
+		case 3:
 			return "Informações do perfil"
+		default:
+			return "Formas de contato"
 	}
 })
+
+const contactOptions = [
+	{ key: "email", label: "Email", type: "email", placeholder: "E-Mail", icon: "email", model: "email" },
+	{ key: "sms", label: "SMS", type: "tel", placeholder: "SMS", icon: "sms", model: "phone" },
+	{ key: "whatsapp", label: "Whatsapp", type: "tel", placeholder: "Whatsapp", iconImage: whatsappIcon, model: "phone" },
+	{ key: "telegram", label: "Telegram", type: "tel", placeholder: "Telegram", iconImage: telegramIcon, model: "phone" },
+] as const
 
 watch(currentStep, async (value, previous) => {
 	if (value < previous) {
@@ -60,6 +72,13 @@ watch(currentStep, async (value, previous) => {
 			}
 			break
 		case 3:
+			break
+		case 4:
+			if (!signUpStore.hasEnoughContactChannels) {
+				toast.error(`Selecione ao menos ${minContactChannels} formas de contato.`)
+				currentStep.value = previous
+				return
+			}
 			try {
 				await submitForm()
 			} catch (error) {
@@ -103,6 +122,12 @@ const sharedAttributes: Uhh = {
 	required: true,
 	class: "w-full",
 }
+const contactChannels = reactive({
+	email: false,
+	sms: false,
+	whatsapp: false,
+	telegram: false,
+})
 </script>
 
 <template>
@@ -123,8 +148,8 @@ const sharedAttributes: Uhh = {
 				@keydown.enter="currentStep++"
 				class="space-y-2 items-center justify-center flex flex-col p-4 w-100 sm:w-120 lg:w-120 xl:w-140"
 			>
-				<progress class="w-full mb-8" max="3" :value="currentStep">
-					{{ currentStep }} / 3
+				<progress class="w-full mb-8" max="4" :value="currentStep">
+					{{ currentStep }} / 4
 				</progress>
 
 				<template v-if="currentStep === 1">
@@ -201,7 +226,7 @@ const sharedAttributes: Uhh = {
 					/>
 				</template>
 
-				<template v-else>
+				<template v-else-if="currentStep === 3">
 					<BaseSwitch
 						label1="Paciente"
 						label2="Profissional"
@@ -304,6 +329,36 @@ const sharedAttributes: Uhh = {
 					</template>
 				</template>
 
+				<template v-else>
+					<p class="text-base sm:text-lg text-surface mb-2 self-start">
+						no mínimo {{ minContactChannels }}
+					</p>
+
+					<article
+						v-for="option in contactOptions"
+						:key="option.key"
+						class="flex flex-col w-full rounded-md px-3 cursor-pointer"
+					>
+						<section>
+							<input
+								type="checkbox"
+								class="h-4 w-4 appearance-none rounded border border-textLight bg-transparent checked:bg-textLight checked:border-textLight"
+								v-model="signUpStore.contactChannels[option.key]"
+							/>
+							<span class="text-textLight text-xl font-bold"> {{ option.label }} </span>
+						</section>
+						<BaseInput
+							v-if="signUpStore.contactChannels[option.key]"
+							v-bind="sharedAttributes"
+							:type="option.type"
+							:placeholder="option.placeholder"
+							:icon="'icon' in option ? option.icon : undefined"
+							:icon-image="'iconImage' in option ? option.iconImage : undefined"
+							v-model="signUpStore[option.model]"
+						/>
+					</article>
+				</template>
+
 				<div class="w-full flex gap-3 *:w-full mt-4">
 					<BaseButton
 						v-show="currentStep !== 1"
@@ -314,7 +369,7 @@ const sharedAttributes: Uhh = {
 						Voltar
 					</BaseButton>
 					<BaseButton
-						v-show="currentStep < 3"
+						v-show="currentStep <= 3"
 						type="button"
 						theme="accent"
 						@click="currentStep++"
@@ -323,7 +378,7 @@ const sharedAttributes: Uhh = {
 					</BaseButton>
 
 					<BaseButton
-						v-if="currentStep >= 3"
+						v-if="currentStep > 3"
 						type="submit"
 						theme="accent"
 						v-model:state="buttonState"

@@ -25,6 +25,23 @@ const user = ref<Patient | Professional>(new Patient())
 const configVisible = ref(false)
 const formType = ref<"personal" | "contacts" | "health" | "professional" | "name">()
 
+const contactLabels = {
+	email: "Email",
+	sms: "SMS",
+	whatsapp: "Whatsapp",
+	telegram: "Telegram",
+} as const
+
+const contactList = computed(() =>
+	(Object.keys(contactLabels) as (keyof typeof contactLabels)[])
+		.map((key) => ({
+			key,
+			label: contactLabels[key],
+			value: user.value.contacts?.[key] ?? "",
+		}))
+		.filter((contact) => contact.value !== ""),
+)
+
 const formTitle = computed(() => {
 	switch (formType.value) {
 		case "personal":
@@ -130,14 +147,13 @@ const handleSubmit = async () => {
 								<BaseButton type="button" theme="textLight" mode="transparent" icon="edit_square" @click="openForm('contacts')" />
 							</div>
 							<div class="flex flex-col gap-5">
-								<div>
-									<p>{{ formatToPhone(user.phone) }}</p>
-									<p class="font-normal opacity-70">Telefone</p>
+								<div v-for="contact in contactList" :key="contact.key">
+									<p>{{ contact.key === "email" ? contact.value : formatToPhone(contact.value) }}</p>
+									<p class="font-normal opacity-70">{{ contact.label }}</p>
 								</div>
-								<div>
-									<p>{{ user.email }}</p>
-									<p class="font-normal opacity-70">Email</p>
-								</div>
+								<p v-if="contactList.length === 0" class="font-normal opacity-70">
+									Nenhum meio de contato cadastrado.
+								</p>
 							</div>
 						</div>
 					</div>
