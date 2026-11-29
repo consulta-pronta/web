@@ -7,6 +7,8 @@ import type Professional from "./professional.model"
 
 export type { UserType } from "@/utils"
 
+export type Contacts = { email: string; sms: string; whatsapp: string; telegram: string }
+
 export default class User extends BaseDocument {
 	constructor(
 		public readonly id: string = "",
@@ -21,6 +23,7 @@ export default class User extends BaseDocument {
 		public gender: string = "",
 		public biological_sex: string = "",
 		public address: string = "",
+		public contacts: Contacts = { email: "", sms: "", whatsapp: "", telegram: "" },
 	) {
 		super()
 	}
@@ -41,6 +44,7 @@ export default class User extends BaseDocument {
 			data.gender,
 			data.biological_sex,
 			data.address,
+			data.contacts ?? { email: data.email ?? "", sms: "", whatsapp: "", telegram: "" },
 		)
 	}
 
@@ -91,6 +95,7 @@ export default class User extends BaseDocument {
 			gender: this.gender,
 			biological_sex: this.biological_sex,
 			address: this.address,
+			contacts: this.contacts,
 		}
 	}
 }

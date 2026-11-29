@@ -62,7 +62,6 @@ const submitForm = async () => {
 				Selecione uma das formas de contato (no mínimo uma).
 			</div>
 
-			<!--form-->
 			<form
 				@submit.prevent="submitForm"
 				class="space-y-2 items-center justify-center flex flex-col p-4 w-100 sm:w-120 lg:w-120 xl:w-140"
