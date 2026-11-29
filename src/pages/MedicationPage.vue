@@ -2,6 +2,7 @@
 import BaseInput from "@/components/bases/BaseInput.vue"
 import BaseButton from "@/components/bases/BaseButton.vue"
 import MedicationRow from "@/components/MedicationRow.vue"
+import MedicationDetailSideSheet from "@/components/MedicationDetailSideSheet.vue"
 import { ref, watch, onMounted, onUnmounted, computed } from "vue"
 import { useAuthStore } from "@/stores/authStore"
 import Medication from "@/database/medication.model"
@@ -20,6 +21,8 @@ const toast = useToast()
 const registerFormVisible = ref(false)
 const updateFormVisible = ref(false)
 const selectedMedication = ref<Medication | null>(null)
+const detailMedication = ref<Medication | null>(null)
+const detailSheetVisible = ref(false)
 const medications = ref<Medication[]>([])
 const loading = ref(true)
 const searchQuery = ref("")
@@ -28,9 +31,15 @@ const filteredMedications = computed(() =>
 	searchDocuments(medications.value, searchQuery.value) as Medication[]
 )
 
-// Relógio que faz a caixa desmarcar sozinha quando o intervalo acaba
-const now = ref(Date.now())
-let timer: number | undefined
+const selectedDate = ref(
+	(() => {
+		const today = new Date()
+
+		return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`
+	})()
+)
+const currentTime = ref(Date.now())
+let clockTimer: number | undefined
 
 let unsubscribe: (() => void) | null = null
 
@@ -64,36 +73,36 @@ watch(
 )
 
 onMounted(() => {
-	timer = window.setInterval(() => {
-		now.value = Date.now()
-	}, 1000)
+	clockTimer = window.setInterval(() => {
+		currentTime.value = Date.now()
+	}, 30_000)
 })
 
 onUnmounted(() => {
-	clearInterval(timer)
+	clearInterval(clockTimer)
 	unsubscribe?.()
 })
 
-const toggleTaken = async (medication: Medication, taken: boolean) => {
+const toggleDose = async (medication: Medication, doseKey: string, taken: boolean) => {
 	authStore.onReady(async (guy) => {
 		try {
-			await medication.markTaken(taken, { scope: { userId: guy.id } })
-			toast.success(taken ? "Medicamento marcado como tomado." : "Marcação removida.")
+			await medication.updateDose(doseKey, taken, { scope: { userId: guy.id } })
+			toast.success(taken ? "Dose marcada como tomada." : "Marcação removida.")
 		} catch (error) {
-			console.error("Failed to update medication status.", error)
-			toast.error("Não foi possível atualizar o medicamento.")
+			console.error("Failed to update dose status.", error)
+			toast.error("Não foi possível atualizar a dose.")
 		}
 	})
 }
 
-const medicationRows = computed(() => {
-	return medications.value
-		.filter((medication) => !medication.isTreatmentOver(now.value))
-})
-
 const updateMedication = (medication: Medication) => {
 	updateFormVisible.value = true
 	selectedMedication.value = medication
+}
+
+const openMedicationDetails = (medication: Medication) => {
+	detailMedication.value = medication
+	detailSheetVisible.value = true
 }
 
 const deleteMedication = (medication: Medication) => {
@@ -112,7 +121,7 @@ const deleteMedication = (medication: Medication) => {
 <template>
 	<PageWrapper>
 		<HeaderWrapper title="Meus Medicamentos">
-			<div class="flex flex-row gap-2 justify-center *:h-[stretch]">
+			<div class="flex flex-col md:flex-row gap-2 justify-center *:h-[stretch]">
 				<BaseButton
 					type="button"
 					theme="accent"
@@ -132,33 +141,62 @@ const deleteMedication = (medication: Medication) => {
 			</div>
 		</HeaderWrapper>
 
-		<DefaultContentWrapper>
-			<BaseTable
-				:is-loading="loading"
-				:skeleton-rows="5"
-				:column-count="6"
-				:show-message="!loading && filteredMedications.length === 0"
-				message="Nenhum medicamento encontrado"
-			>
-				<template #header>
-					<th class="w-100">Medicamento</th>
-					<th class="w-55">Quantidade</th>
-					<th class="w-50">Período</th>
-					<th class="w-24">Consumo</th>
-					<th class="w-24">Consumido</th>
-					<th class="w-12"></th>
-				</template>
+		<DefaultContentWrapper class="grow">
+			<div class="w-full overflow-hidden rounded-lg shadow-sm">
+				<div class="flex w-full flex-row items-center gap-4 bg-primary px-4 pt-3 text-textLight">
+					<label for="medication-schedule-date" class="shrink-0 font-medium">
+						Data do cronograma
+					</label>
+					<input
+						id="medication-schedule-date"
+						v-model="selectedDate"
+						type="date"
+						required
+						class="min-w-0 rounded-md bg-surface px-3 py-2 text-textDark"
+					/>
+				</div>
+				<BaseTable
+					:is-loading="loading"
+					:skeleton-rows="5"
+					:column-count="6"
+					:show-message="!loading && filteredMedications.length === 0"
+					message="Nenhum medicamento encontrado"
+					class="max-h-[70vh]! rounded-none! shadow-none! scrollbar-auto!"
+				>
+					<template #header>
+						<th class="w-100">Medicamento</th>
+						<th class="w-55">Quantidade</th>
+						<th class="w-50">Período</th>
+						<th class="w-24">Consumo</th>
+						<th class="w-24">Próxima dose</th>
+						<th class="w-12"></th>
+					</template>
 
-				<MedicationRow
-					v-for="medication in filteredMedications"
-					:key="medication.id"
-					:medication="medication"
-					@update:tomado="toggleTaken(medication, $event)"
-					@update:medication="updateMedication($event)"
-					@delete:medication="deleteMedication($event)"
-				/>
-			</BaseTable>
+					<MedicationRow
+						v-for="medication in filteredMedications"
+						:key="medication.id"
+						:medication="medication"
+						:selected-date="selectedDate"
+						:user-id="authStore.user?.uid ?? ''"
+						:current-time="currentTime"
+						@update:dose="toggleDose(medication, $event.key, $event.taken)"
+						@open:details="openMedicationDetails"
+						@update:medication="updateMedication($event)"
+						@delete:medication="deleteMedication($event)"
+					/>
+				</BaseTable>
+			</div>
 		</DefaultContentWrapper>
+
+		<MedicationDetailSideSheet
+			:medication="detailMedication"
+			:visible="detailSheetVisible"
+			:selected-date="selectedDate"
+			:user-id="authStore.user?.uid ?? ''"
+			:current-time="currentTime"
+			@close="detailSheetVisible = false"
+			@update:dose="toggleDose($event.medication, $event.key, $event.taken)"
+		/>
 
 		<BaseDialog
 			title="Adicionar Medicamento"

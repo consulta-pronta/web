@@ -19,7 +19,6 @@ withDefaults(
 <template>
 	<div
 		class="w-full max-h-[55vh] overflow-auto rounded-lg shadow-sm scrollbar-hide"
-		:aria-busy="isLoading"
 	>
 		<table class="w-full min-w-xl text-textDark bg-surface *:*:*:px-4 *:*:*:py-3">
 			<thead class="sticky top-0 z-1 bg-primary text-textLight">
@@ -28,16 +27,17 @@ withDefaults(
 				</tr>
 			</thead>
 			<tbody class="*:border-t *:border-primaryDark/10 *:even:bg-primary/4">
-				<tr
-					v-if="isLoading"
-					v-for="row in skeletonRows"
-					:key="row"
-					class="animate-pulse"
-				>
-					<td v-for="column in columnCount" :key="column" class="p-4">
-						<div class="h-4 rounded bg-primary/15"></div>
-					</td>
-				</tr>
+				<template v-if="isLoading">
+					<tr
+						v-for="row in skeletonRows"
+						:key="row"
+						class="animate-pulse"
+					>
+						<td v-for="column in columnCount" :key="column" class="p-4">
+							<div class="h-4 rounded bg-primary/15"></div>
+						</td>
+					</tr>
+				</template>
 				
 				<slot v-else-if="!showMessage"></slot>
 
