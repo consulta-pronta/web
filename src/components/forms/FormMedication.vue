@@ -27,6 +27,7 @@ const MAX_FREQUENCY_HOURS = 72
 const authStore = useAuthStore()
 const buttonState = ref<ButtonState>("enabled")
 const errorMessage = ref("")
+const frequencyUnit = ref("hora")
 
 const vias: { value: MedicationRoute; label: string }[] = [
 	{ value: "oral", label: "Oral" },
@@ -71,6 +72,14 @@ function reset() {
 	errorMessage.value = ""
 }
 
+const frequencyUnits: { value: MedicationFrequencyUnit; label: string }[] = [
+	{ value: "minuto", label: "minutos" },
+	{ value: "hora", label: "horas" },
+	{ value: "dia", label: "dias" },
+	{ value: "semana", label: "semanas" },
+	{ value: "mes", label: "meses" },
+]
+
 async function registrarPrescricao() {
 	errorMessage.value = ""
 
@@ -112,7 +121,7 @@ async function registrarPrescricao() {
 			dose,
 			doseUnit.value as MedicationDoseUnit,
 			frequency,
-			frequencyUnit.value,
+			frequencyUnit.value as MedicationFrequencyUnit,
 			duration,
 			Timestamp.fromDate(start),
 		)
@@ -206,12 +215,11 @@ async function registrarPrescricao() {
 			</div>
 		</div>
 
-		<div class="bg-surface rounded-md p-3 text-primaryDark flex flex-col gap-2">
-			<div class="flex flex-row gap-2">
+		<section class="bg-surface rounded-md p-3 text-primaryDark flex flex-col gap-2">
+			<label class="flex flex-row gap-2">
 				<span class="material-symbols-rounded"> calendar_today </span>
-
 				<p>Período</p>
-			</div>
+			</label>
 
 			<div class="w-full grid grid-cols-2 gap-2">
 				<p>De:</p>
