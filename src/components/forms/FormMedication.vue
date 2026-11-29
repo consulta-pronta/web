@@ -11,6 +11,7 @@ import Medication, {
 	doseUnitLabels,
 	type MedicationRoute,
 	type MedicationDoseUnit,
+	type MedicationFrequencyUnit,
 } from "@/database/medication.model"
 
 defineProps<{
@@ -26,6 +27,7 @@ const MAX_FREQUENCY_HOURS = 72
 const authStore = useAuthStore()
 const buttonState = ref<ButtonState>("enabled")
 const errorMessage = ref("")
+const frequencyUnit = ref("hora")
 
 const vias: { value: MedicationRoute; label: string }[] = [
 	{ value: "oral", label: "Oral" },
@@ -60,6 +62,14 @@ function reset() {
 	notes.value = ""
 	errorMessage.value = ""
 }
+
+const frequencyUnits: { value: MedicationFrequencyUnit; label: string }[] = [
+	{ value: "minuto", label: "minutos" },
+	{ value: "hora", label: "horas" },
+	{ value: "dia", label: "dias" },
+	{ value: "semana", label: "semanas" },
+	{ value: "mes", label: "meses" },
+]
 
 async function registrarPrescricao() {
 	errorMessage.value = ""
@@ -102,7 +112,7 @@ async function registrarPrescricao() {
 			dose,
 			doseUnit.value as MedicationDoseUnit,
 			frequency,
-			"hora",
+			frequencyUnit.value as MedicationFrequencyUnit,
 			duration,
 			Timestamp.fromDate(start),
 		)
@@ -196,12 +206,11 @@ async function registrarPrescricao() {
 			</div>
 		</div>
 
-		<div class="bg-surface rounded-md p-3 text-primaryDark flex flex-col gap-2">
-			<div class="flex flex-row gap-2">
+		<section class="bg-surface rounded-md p-3 text-primaryDark flex flex-col gap-2">
+			<label class="flex flex-row gap-2">
 				<span class="material-symbols-rounded"> calendar_today </span>
-
 				<p>Período</p>
-			</div>
+			</label>
 
 			<div class="w-full grid grid-cols-2 gap-2">
 				<p>De:</p>
@@ -211,18 +220,35 @@ async function registrarPrescricao() {
 				<BaseInput type="date" theme="dark" required v-model="endDate" />
 			</div>
 
-			<div class="w-full flex flex-col gap-2">
-				<p>De quantas em quantas horas?</p>
-				<BaseInput
-					v-model="everyHours"
-					type="custom-number"
-					number-mode="positive-decimal"
-					placeholder="Ex: 8"
-					theme="dark"
-					required
-				/>
-			</div>
-		</div>
+
+			<article class="w-full grid grid-cols-6 gap-4">
+				<div class="w-full flex flex-col col-span-4 gap-2">
+					<p>De quantas em quantas horas?</p>
+					<BaseInput
+						v-model="everyHours"
+						type="custom-number"
+						number-mode="positive-decimal"
+						placeholder="Ex: 8"
+						theme="dark"
+						required
+					/>
+				</div>
+
+				<div class="w-full flex flex-col col-span-2 gap-2">
+					<p class="text-textDark">Medido em</p>
+					<BaseSelect v-model="frequencyUnit" theme="dark" required>
+						<option
+							v-for="item in frequencyUnits"
+							:key="item.value"
+							:value="item.value"
+						>
+							{{ item.label }}
+						</option>
+					</BaseSelect>
+				</div>
+			</article>
+
+		</section>
 
 		<label>
 			<p>Observações</p>
