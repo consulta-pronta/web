@@ -58,10 +58,18 @@ export default class Report extends BaseDocument {
 		return super.getAll(options) as Promise<Report[]>
 	}
 
-	getDurationDays(): number | null{
+	getDurationDays(): number | null {
 		if (!this.period_start || !this.period_end) {
 			return null
 		}
 		return Math.floor(timestampDiffDays(this.period_start, this.period_end))
+	}
+
+	static async update(id: string, data: Partial<Report>, options: CollectionOptions = {}) {
+		return super.update(id, data, options)
+	}
+
+	static async delete(id: string, options: CollectionOptions = {}) {
+		return super.delete(id, options)
 	}
 }

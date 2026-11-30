@@ -1,18 +1,24 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from "vue"
+import { computed, reactive, ref, useTemplateRef, watch } from "vue"
 import { useRouter } from "vue-router"
 import AuthPageWrapper from "@/components/wrappers/AuthPageWrapper.vue"
 import BaseLogo from "@/components/bases/BaseLogo.vue"
+import BaseLink from "@/components/bases/BaseLink.vue"
 import BaseButton, { type ButtonState } from "@/components/bases/BaseButton.vue"
 import BaseInput, { type BaseInputProps } from "@/components/bases/BaseInput.vue"
 import BaseSelect from "@/components/bases/BaseSelect.vue"
-import { useSignUpStore } from "@/stores/signUpStore"
-import { bloodTypes, federalUnits, type UserType } from "@/utils"
+import { minContactChannels, useSignUpStore } from "@/stores/signUpStore"
+import { bloodTypes, federalUnits, genderTypes, sexTypes, type UserType } from "@/utils"
 import PasswordRules from "@/components/cards/PasswordRules.vue"
 import BaseSwitch from "@/components/bases/BaseSwitch.vue"
+import { useToast } from "vue-toastification"
+import whatsappIcon from "@/assets/icons/whatsapp.svg"
+import telegramIcon from "@/assets/icons/telegram.svg"
+
 
 const router = useRouter()
 const signUpStore = useSignUpStore()
+const toast = useToast()
 
 const currentStep = ref(1)
 const buttonState = ref<ButtonState>("enabled")
@@ -26,10 +32,19 @@ const stepTitle = computed(() => {
 			return "Informações de login"
 		case 2:
 			return "Informações pessoais"
-		default:
+		case 3:
 			return "Informações do perfil"
+		default:
+			return "Formas de contato"
 	}
 })
+
+const contactOptions = [
+	{ key: "email", label: "Email", type: "email", placeholder: "E-Mail", icon: "email", model: "email" },
+	{ key: "sms", label: "SMS", type: "tel", placeholder: "SMS", icon: "sms", model: "phone" },
+	{ key: "whatsapp", label: "Whatsapp", type: "tel", placeholder: "Whatsapp", iconImage: whatsappIcon, model: "phone" },
+	{ key: "telegram", label: "Telegram", type: "tel", placeholder: "Telegram", iconImage: telegramIcon, model: "phone" },
+] as const
 
 watch(currentStep, async (value, previous) => {
 	if (value < previous) {
@@ -43,24 +58,31 @@ watch(currentStep, async (value, previous) => {
 	switch (previous) {
 		case 1:
 			if (signUpStore.isPasswordInvalid) {
-				alert("Senha inválida. Por favor, verifique os requisitos de senha.")
+				toast.error("Senha inválida. Por favor, verifique os requisitos de senha.")
 				currentStep.value = previous
 			}
 			break
 		case 2:
 			if (signUpStore.isCpfInvalid) {
-				alert("CPF inválido. Por favor, verifique o CPF informado.")
+				toast.error("CPF inválido. Por favor, verifique o CPF informado.")
 				currentStep.value = previous
 			} else if (signUpStore.isPhoneInvalid) {
-				alert("Telefone inválido. Por favor, verifique o telefone informado.")
+				toast.error("Telefone inválido. Por favor, verifique o telefone informado.")
 				currentStep.value = previous
 			}
 			break
 		case 3:
+			break
+		case 4:
+			if (!signUpStore.hasEnoughContactChannels) {
+				toast.error(`Selecione ao menos ${minContactChannels} formas de contato.`)
+				currentStep.value = previous
+				return
+			}
 			try {
 				await submitForm()
 			} catch (error) {
-				alert("Erro ao criar conta. Por favor, tente novamente.")
+				toast.error("Erro ao criar conta. Por favor, tente novamente.")
 				console.error(error)
 				currentStep.value = previous
 			}
@@ -73,6 +95,7 @@ const submitForm = async () => {
 
 	try {
 		await signUpStore.submitForm()
+		toast.success("Conta criada com sucesso.")
 		router.push("dashboard")
 	} catch (error) {
 		throw error
@@ -119,8 +142,8 @@ const sharedAttributes: Uhh = {
 				@keydown.enter="currentStep++"
 				class="space-y-2 items-center justify-center flex flex-col p-4 w-100 sm:w-120 lg:w-120 xl:w-140"
 			>
-				<progress class="w-full mb-8" max="3" :value="currentStep">
-					{{ currentStep }} / 3
+				<progress class="w-full mb-8" max="4" :value="currentStep">
+					{{ currentStep }} / 4
 				</progress>
 
 				<template v-if="currentStep === 1">
@@ -181,9 +204,23 @@ const sharedAttributes: Uhh = {
 						icon="phone"
 						v-model="signUpStore.phone"
 					/>
+					<BaseInput
+						v-bind="sharedAttributes"
+						type="text"
+						placeholder="Endereço"
+						icon="location_on"
+						v-model="signUpStore.address"
+					/>
+					<BaseInput
+						v-bind="sharedAttributes"
+						type="date"
+						placeholder="Data de nascimento"
+						icon="calendar_today"
+						v-model="signUpStore.birth_date"
+					/>
 				</template>
 
-				<template v-else>
+				<template v-else-if="currentStep === 3">
 					<BaseSwitch
 						label1="Paciente"
 						label2="Profissional"
@@ -192,6 +229,27 @@ const sharedAttributes: Uhh = {
 						v-model="signUpStore.userType"
 					/>
 					<ToggleUser v-model="signUpStore.userType" class="mb-4" />
+					<BaseSelect
+						v-bind="sharedAttributes"
+						default-value="Sexo biológico"
+						icon="wc"
+						v-model="signUpStore.biological_sex"
+					>
+						<template v-for="tipo in sexTypes" :key="tipo">
+							<option :value="tipo">{{ tipo }}</option>
+						</template>
+					</BaseSelect>
+					<BaseSelect
+						v-bind="sharedAttributes"
+						default-value="Identidade de gênero"
+						icon="transgender"
+						v-model="signUpStore.gender"
+					>
+						<template v-for="tipo in genderTypes" :key="tipo">
+							<option :value="tipo">{{ tipo }}</option>
+						</template>
+					</BaseSelect>
+
 					<template v-if="signUpStore.userType === 'professional'">
 						<fieldset class="w-full flex flex-row gap-3">
 							<BaseInput
@@ -216,6 +274,13 @@ const sharedAttributes: Uhh = {
 								</template>
 							</BaseSelect>
 						</fieldset>
+						<BaseInput
+							v-bind="sharedAttributes"
+							placeholder="Especialidade"
+							icon="stethoscope"
+							required
+							v-model="signUpStore.professionalData.specialty"
+						/>
 						<BaseInput
 							v-bind="sharedAttributes"
 							placeholder="Local de atuação"
@@ -258,6 +323,36 @@ const sharedAttributes: Uhh = {
 					</template>
 				</template>
 
+				<template v-else>
+					<p class="text-base sm:text-lg text-surface mb-2 self-start">
+						Escolha no mínimo {{ minContactChannels }} formas de contato:
+					</p>
+
+					<article
+						v-for="option in contactOptions"
+						:key="option.key"
+						class="flex flex-col w-full rounded-md cursor-pointer mb-2 gap-1"
+					>
+						<label class="flex items-center gap-2">
+							<input
+								type="checkbox"
+								class="h-4 w-4 appearance-none rounded border border-textLight bg-transparent checked:bg-textLight checked:border-textLight"
+								v-model="signUpStore.contactChannels[option.key]"
+							/>
+							<span class="text-textLight text-xl font-bold"> {{ option.label }} </span>
+						</label>
+						<BaseInput
+							v-if="signUpStore.contactChannels[option.key]"
+							v-bind="sharedAttributes"
+							:type="option.type"
+							:placeholder="option.placeholder"
+							:icon="'icon' in option ? option.icon : undefined"
+							:icon-image="'iconImage' in option ? option.iconImage : undefined"
+							v-model="signUpStore[option.model]"
+						/>
+					</article>
+				</template>
+
 				<div class="w-full flex gap-3 *:w-full mt-4">
 					<BaseButton
 						v-show="currentStep !== 1"
@@ -268,7 +363,7 @@ const sharedAttributes: Uhh = {
 						Voltar
 					</BaseButton>
 					<BaseButton
-						v-show="currentStep < 3"
+						v-show="currentStep <= 3"
 						type="button"
 						theme="accent"
 						@click="currentStep++"
@@ -277,7 +372,7 @@ const sharedAttributes: Uhh = {
 					</BaseButton>
 
 					<BaseButton
-						v-if="currentStep >= 3"
+						v-if="currentStep > 3"
 						type="submit"
 						theme="accent"
 						v-model:state="buttonState"
@@ -286,11 +381,11 @@ const sharedAttributes: Uhh = {
 					</BaseButton>
 				</div>
 
-				<RouterLink to="login">
+				<BaseLink to="login">
 					<p v-if="currentStep === 1" class="text-textLight text-center">
-						Já possui conta? <a href="" class="text-accent">Fazer login</a>
+						Já possui conta? <span class="text-accent">Fazer login</span>
 					</p>
-				</RouterLink>
+				</BaseLink>
 			</form>
 		</div>
 	</AuthPageWrapper>

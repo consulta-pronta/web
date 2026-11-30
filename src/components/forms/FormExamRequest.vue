@@ -1,15 +1,28 @@
 <script setup lang="ts">
 import BaseButton, { type ButtonState } from "@/components/bases/BaseButton.vue"
 import BaseInput from "@/components/bases/BaseInput.vue"
-import type Patient from "@/database/patient.model"
-import Exam, { type ExamCategory } from "@/database/exam.model"
-import { inputDateToDate } from "@/utils"
+import Patient from "@/database/patient.model"
+import Professional from "@/database/professional.model"
+import Exam, { type ExamCategory, type ExamStatus } from "@/database/exam.model"
 import { Timestamp } from "firebase/firestore"
-import { ref } from "vue"
+import { ref, watch, computed } from "vue"
+import BaseRadioList from "../bases/BaseRadioList.vue"
+import { useToast } from "vue-toastification"
+import { useAuthStore } from "@/stores/authStore"
+import { toInputValue } from "@feelinglovelynow/datetime-local"
+
+const authStore = useAuthStore()
+const toast = useToast()
+const buttonState = ref<ButtonState>("enabled")
+
+const currentUser = ref<Patient | Professional | null>(null)
+const userType = computed(() => currentUser.value?.user_type)
 
 const props = defineProps<{
 	patient: Patient
+	exam?: Exam | null
 }>()
+
 
 const categories: { value: ExamCategory; label: string; icon: string }[] = [
 	{ value: "laboratorial", label: "Laboratorial", icon: "bloodtype" },
@@ -19,31 +32,61 @@ const categories: { value: ExamCategory; label: string; icon: string }[] = [
 ]
 
 const emit = defineEmits<{
-	"handled-submit": []
+	"close": []
 }>()
 
-const exam = ref<Exam>(new Exam())
-const date = ref("")
+const dateInput = computed({
+	get: () => (date.value ? toInputValue(date.value.toDate()) : ""),
+	set: (value) => {
+		date.value = value ? Timestamp.fromDate(new Date(value)) : null
+	},
+})
 
-const buttonState = ref<ButtonState>("enabled")
-const submitError = ref("")
+const category = ref("")
+const name = ref("")
+const place = ref("")
+const date = ref<Timestamp | null>(null)
+const type = ref("")
+const status = ref("")
+
+watch(() => props.exam, (newExam) => {
+	if (newExam) {
+		category.value = newExam.category
+		name.value = newExam.name
+		place.value = newExam.place
+		date.value = newExam.date
+		type.value = newExam.type
+		status.value = newExam.status
+	}
+})
 
 const submitForm = async () => {
 	buttonState.value = "sync"
-	submitError.value = ""
 
 	try {
-		exam.value.date = Timestamp.fromDate(inputDateToDate(date.value))
-		exam.value.type = exam.value.category
+		const exam = new Exam(
+			"",
+			name.value,
+			category.value as ExamCategory,
+			type.value,
+			place.value,
+			date.value,
+			status.value as ExamStatus,
+		)
 
-		await Exam.set(exam.value.toMap(), { scope: { userId: props.patient.id } })
+		if (props.exam) {
+			await Exam.update(props.exam.id, exam.toMap(), { scope: { userId: props.patient.id } })
+			toast.success("Exame atualizado com sucesso.")
+		} else {
+			exam.status = "solicitado"
+			await Exam.set(exam.toMap(), { scope: { userId: props.patient.id } })
+			toast.success("Exame adicionado com sucesso.")
+		}
 
-		exam.value = new Exam()
-		date.value = ""
-		emit("handled-submit")
+		emit("close")
 	} catch (error) {
 		console.error("Failed to request exam.", error)
-		submitError.value = "Não foi possível solicitar o exame. Tente novamente."
+		toast.error("Não foi possível solicitar o exame. Tente novamente.")
 	} finally {
 		buttonState.value = "enabled"
 	}
@@ -53,43 +96,24 @@ const submitForm = async () => {
 <template>
 	<form @submit.prevent="submitForm" class="flex flex-col gap-4">
 		<BaseInput
-			v-model="exam.name"
+			v-model="name"
 			placeholder="Nome do exame"
 			icon="medical_services"
 			required
 		/>
 
-		<BaseInput v-model="exam.place" placeholder="Local" icon="location_on" required />
-		<BaseInput v-model="date" type="date" icon="calendar_today" required />
+		<BaseInput v-model="place" placeholder="Local" icon="location_on" required />
+		<BaseInput v-model="dateInput" type="datetime-local" icon="calendar_today" required />
 
-		<!-- TODO: Turn into component -->
-		<fieldset class="flex flex-col gap-2 text-textLight">
-			<legend class="mb-1">Categoria</legend>
-			<label
-				v-for="option in categories"
-				:key="option.value"
-				class="flex items-center gap-2 rounded-md  p-3 cursor-pointer"
-				:class="option.value === exam.category ? 'bg-accent text-textDark' : 'bg-primaryDark'"
-			>
-				<input
-					v-model="exam.category"
-					type="radio"
-					name="exam-category"
-					:value="exam.category"
-					required
-					class="accent-primaryDark"
-				/>
-				<span class="material-symbols-rounded">{{ option.icon }}</span>
-				{{ option.label }}
-			</label>
-		</fieldset>
-
-		<p v-if="submitError" class="text-error text-center">
-			{{ submitError }}
-		</p>
+		<BaseRadioList
+			v-model="category"
+			name="exam-category"
+			legend="Categoria"
+			:options="categories"
+		/>
 
 		<BaseButton type="submit" theme="accent" icon="add_circle" :state="buttonState">
-			Solicitar exame
+			{{ props.exam ? "Atualizar exame" : "Adicionar exame" }}
 		</BaseButton>
 	</form>
 </template>
