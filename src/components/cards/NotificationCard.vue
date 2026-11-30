@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Notification from "@/database/notification.model"
 import { toBrazilianDate } from "@/utils"
-import { defineProps, ref } from "vue"
+import { ref } from "vue"
 import { useToast } from "vue-toastification"
 import { useAuthStore } from "@/stores/authStore"
 

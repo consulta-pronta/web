@@ -27,7 +27,6 @@ const MAX_FREQUENCY_HOURS = 72
 const authStore = useAuthStore()
 const buttonState = ref<ButtonState>("enabled")
 const errorMessage = ref("")
-const frequencyUnit = ref("hora")
 
 const vias: { value: MedicationRoute; label: string }[] = [
 	{ value: "oral", label: "Oral" },
@@ -71,14 +70,6 @@ function reset() {
 	notes.value = ""
 	errorMessage.value = ""
 }
-
-const frequencyUnits: { value: MedicationFrequencyUnit; label: string }[] = [
-	{ value: "minuto", label: "minutos" },
-	{ value: "hora", label: "horas" },
-	{ value: "dia", label: "dias" },
-	{ value: "semana", label: "semanas" },
-	{ value: "mes", label: "meses" },
-]
 
 async function registrarPrescricao() {
 	errorMessage.value = ""
@@ -254,7 +245,7 @@ async function registrarPrescricao() {
 					</BaseSelect>
 				</label>
 			</div>
-		</div>
+		</section>
 
 		<label>
 			<p>Observações</p>

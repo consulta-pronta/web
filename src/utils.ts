@@ -91,7 +91,7 @@ export const timestampDiffYears = (start: Timestamp, end: Timestamp) =>
 
 export const stringToTimestamp = (date: string) => Timestamp.fromDate(new Date(date))
 
-export const formatCRM = (crm: string, uf: string) => `${crm}/${uf}`
+export const formatCRM = (crm: string, uf?: string) => uf ? `${crm}/${uf}` : crm
 
 export const changeTitle = (title: string) => (document.title = title)
 
