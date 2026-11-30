@@ -280,7 +280,7 @@ authStore.onReady(async (user) => {
 
 			<template #default>
 				<ReportExtended
-					v-if="selectedReport"
+					v-if="selectedReport && currentPatient"
 					:key="selectedReport.id"
 					:report="selectedReport"
 					:patient="currentPatient"
